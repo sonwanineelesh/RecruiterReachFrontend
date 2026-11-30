@@ -1,0 +1,134 @@
+:root {
+  --bg: #f3f5f8;
+  --panel: #ffffff;
+  --ink: #17202e;
+  --muted: #5d6879;
+  --line: #d9dee7;
+  --accent: #1f4fd8;
+  --accent-ink: #ffffff;
+  --ok: #17794a;
+  --bad: #b42318;
+  --warn-bg: #fff4d6;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f141c;
+    --panel: #171e29;
+    --ink: #e7ebf2;
+    --muted: #9aa6b8;
+    --line: #2b3646;
+    --accent: #6d92ff;
+    --accent-ink: #0b1020;
+    --ok: #4cc38a;
+    --bad: #ff8a80;
+    --warn-bg: #3a3014;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.page { max-width: 920px; margin: 0 auto; padding: 32px 16px 64px; display: grid; gap: 20px; }
+
+.top h1 { margin: 0 0 4px; font-size: 28px; letter-spacing: -0.02em; }
+.top p { margin: 0; color: var(--muted); max-width: 60ch; }
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 20px;
+  display: grid;
+  gap: 14px;
+}
+.panel h2 { margin: 0; font-size: 18px; }
+.hint { margin: 0; color: var(--muted); font-size: 14px; }
+
+label { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
+
+input, textarea {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+}
+textarea { resize: vertical; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 14px; }
+input:focus-visible, textarea:focus-visible, button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+input.invalid { border-color: var(--bad); }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font: 13px ui-monospace, Menlo, Consolas, monospace;
+  cursor: pointer;
+}
+.chip:hover { border-color: var(--accent); }
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; min-width: 680px; }
+th { text-align: left; font-size: 13px; color: var(--muted); font-weight: 600; padding: 0 6px 6px; }
+td { padding: 4px 6px; }
+
+button { font: inherit; cursor: pointer; border-radius: 6px; padding: 9px 16px; border: 1px solid transparent; }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+.primary { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.secondary { background: transparent; color: var(--ink); border-color: var(--line); justify-self: start; }
+.secondary:hover:not(:disabled) { border-color: var(--accent); }
+.mode-toggle {
+  justify-self: start;
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--line);
+  font-weight: 600;
+}
+.mode-toggle[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.ghost { background: transparent; color: var(--muted); padding: 6px 8px; }
+.ghost:hover { color: var(--bad); }
+
+.actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+
+.alert { padding: 10px 14px; border-radius: 6px; font-size: 14px; }
+.alert.error { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); border: 1px solid var(--bad); }
+.alert.warn { background: var(--warn-bg); }
+
+.preview .subject { margin: 0; font-weight: 600; }
+.preview pre {
+  margin: 0;
+  white-space: pre-wrap;
+  font: inherit;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+}
+
+.results { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.results li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--line); }
+.results .ok span:last-child { color: var(--ok); }
+.results .fail span:last-child { color: var(--bad); }
+
+@media (max-width: 600px) {
+  .results li { flex-direction: column; gap: 2px; }
+}
