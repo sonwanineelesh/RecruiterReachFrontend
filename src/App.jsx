@@ -60,15 +60,43 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function load() {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    if (!saved || typeof saved !== "object" || Array.isArray(saved)) {
+      throw new TypeError("Saved settings have an invalid format.");
+    }
+    if (
+      (saved.template !== undefined &&
+        (!saved.template || typeof saved.template.subject !== "string" || typeof saved.template.body !== "string")) ||
+      (saved.fixedSubject !== undefined && typeof saved.fixedSubject !== "string") ||
+      (saved.common !== undefined && (!saved.common || typeof saved.common !== "object" || Array.isArray(saved.common))) ||
+      (saved.rows !== undefined &&
+        (!Array.isArray(saved.rows) ||
+          saved.rows.some(
+            (row) =>
+              !row ||
+              typeof row !== "object" ||
+              ["id", "email", "company", "role", "recruiterName"].some(
+                (key) => typeof row[key] !== "string",
+              ),
+          ))) ||
+      (saved.fixedMode !== undefined && typeof saved.fixedMode !== "boolean")
+    ) {
+      throw new TypeError("Saved settings have an invalid format.");
+    }
+    return { data: saved, error: "" };
   } catch {
-    return {};
+    return {
+      data: {},
+      error: "Saved settings could not be loaded. They may be unavailable or corrupted.",
+    };
   }
 }
 
 export default function App() {
-  const saved = useMemo(load, []);
+  const savedState = useMemo(load, []);
+  const saved = savedState.data;
   const [template, setTemplate] = useState(saved.template || DEFAULT_TEMPLATE);
+  const [fixedSubject, setFixedSubject] = useState(saved.fixedSubject || FIXED_TEMPLATE.subject);
   const [common, setCommon] = useState(saved.common || {});
   const [senderEmail, setSenderEmail] = useState("");
   const [senderPassword, setSenderPassword] = useState("");
@@ -79,14 +107,18 @@ export default function App() {
   const [preview, setPreview] = useState(null);
   const [results, setResults] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(savedState.error);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ template, common, rows, fixedMode }));
-  }, [template, common, rows, fixedMode]);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ template, fixedSubject, common, rows, fixedMode }));
+    } catch {
+      setError("Settings could not be saved in this browser. Check that browser storage is available.");
+    }
+  }, [template, fixedSubject, common, rows, fixedMode]);
 
   const validRows = rows.filter((r) => EMAIL_RE.test(r.email.trim()));
-  const activeTemplate = fixedMode ? FIXED_TEMPLATE : template;
+  const activeTemplate = fixedMode ? { ...FIXED_TEMPLATE, subject: fixedSubject } : template;
 
   const buildPayload = (includeSenderCredentials = false) => ({
     subject: activeTemplate.subject,
@@ -106,6 +138,12 @@ export default function App() {
     setRows((rs) => rs.map((r) => (r.id === id ? { ...r, [key]: value } : r)));
 
   const removeRow = (id) => setRows((rs) => (rs.length > 1 ? rs.filter((r) => r.id !== id) : rs));
+
+  const removeAllRows = () => {
+    setRows([emptyRow()]);
+    setPreview(null);
+    setResults(null);
+  };
 
   const addPasted = () => {
     const parsed = pasted
@@ -135,7 +173,7 @@ export default function App() {
       setBusy(true);
       setPreview(await previewEmail(buildPayload()));
     } catch (e) {
-      setError(e.message);
+      setError(e instanceof Error ? e.message : "Email preview failed unexpectedly. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -149,11 +187,12 @@ export default function App() {
       return setError("Enter both Gmail credentials.");
     }
     if (!window.confirm(`Send ${validRows.length} email(s) now?`)) return;
+    setResults(null);
     try {
       setBusy(true);
       setResults(await sendEmails(buildPayload(true), resume));
     } catch (e) {
-      setError(e.message);
+      setError(e instanceof Error ? e.message : "Email sending failed unexpectedly. Please try again.");
     } finally {
       setSenderPassword("");
       setBusy(false);
@@ -181,7 +220,7 @@ export default function App() {
         </button>
         <p className="hint">
           {fixedMode
-            ? "The subject and message are fixed. Only the recipient email address can be changed."
+            ? "The subject is editable. The message stays fixed, and only the recipient email address can be changed."
             : "Use placeholders in double braces. Click one to add it at the end of the body:"}
         </p>
         {!fixedMode && (
@@ -197,8 +236,11 @@ export default function App() {
           Subject
           <input
             value={activeTemplate.subject}
-            readOnly={fixedMode}
-            onChange={(e) => setTemplate({ ...template, subject: e.target.value })}
+            onChange={(e) =>
+              fixedMode
+                ? setFixedSubject(e.target.value)
+                : setTemplate({ ...template, subject: e.target.value })
+            }
           />
         </label>
         <label>
@@ -317,9 +359,19 @@ export default function App() {
             </tbody>
           </table>
         </div>
-        <button type="button" className="secondary" onClick={() => setRows([...rows, emptyRow()])}>
-          Add recipient
-        </button>
+        <div className="recipient-actions">
+          <button type="button" className="secondary" onClick={() => setRows([...rows, emptyRow()])}>
+            Add recipient
+          </button>
+          <button
+            type="button"
+            className="secondary"
+            onClick={removeAllRows}
+            disabled={!rows.some((r) => r.email || r.company || r.role || r.recruiterName)}
+          >
+            Remove all recipients
+          </button>
+        </div>
 
         <label className="paste">
           {fixedMode
@@ -371,6 +423,17 @@ export default function App() {
 
       {results && (
         <section className="panel">
+          <div className={`alert ${sentCount > 0 ? "success" : "warn"}`} role="status" aria-live="polite">
+            {sentCount === results.length
+              ? `Success! ${
+                  sentCount === 1
+                    ? "Email sent to 1 recipient."
+                    : `Emails sent to all ${sentCount} recipients.`
+                }`
+              : sentCount > 0
+                ? `Successfully sent to ${sentCount} of ${results.length} recipients.`
+                : "No emails were sent successfully."}
+          </div>
           <h2>
             Sent {sentCount} of {results.length}
           </h2>

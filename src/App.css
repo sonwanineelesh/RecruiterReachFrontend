@@ -107,10 +107,13 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 .ghost { background: transparent; color: var(--muted); padding: 6px 8px; }
 .ghost:hover { color: var(--bad); }
 
+.recipient-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
 .actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
 
 .alert { padding: 10px 14px; border-radius: 6px; font-size: 14px; }
 .alert.error { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); border: 1px solid var(--bad); }
+.alert.success { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); border: 1px solid var(--ok); }
 .alert.warn { background: var(--warn-bg); }
 
 .preview .subject { margin: 0; font-weight: 600; }
